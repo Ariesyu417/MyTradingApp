@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- PWA App 設定 -->
+    <meta name="theme-color" content="#1f2937"/>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="交易工作站">
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+    
+    <!-- *** 關鍵修復：引用 Manifest *** -->
+    <link rel="manifest" href="manifest.json">
+    
+    <title>合約交易工作站</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    
+    <style>
+        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; padding-top: env(safe-area-inset-top); }
+        .hidden { display: none; }
+        .page { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .trade-item { cursor: pointer; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col">
+
+    <!-- App 主容器 -->
+    <div class="flex-1 w-full max-w-lg mx-auto p-4 space-y-6 pb-24">
+
+        <!-- ===== 頁面一: 計算機 ===== -->
+        <div id="calculator-page" class="page space-y-6">
+            <h1 class="text-2xl sm:text-3xl font-bold text-center text-indigo-400">風險計算機</h1>
+            
+            <!-- 風險設定 -->
+            <fieldset class="border border-gray-700 rounded-lg p-4">
+                <legend class="text-lg font-semibold text-indigo-400 px-2">1. 風險設定</legend>
+                <div class="space-y-4 mt-4">
+                    <div>
+                        <label for="totalCapital" class="block text-sm font-medium text-gray-300">總本金 (USDT)</label>
+                        <input type="number" id="totalCapital" value="270" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex-1">
+                            <label for="riskPercentage" class="block text-sm font-medium text-gray-300">風險 (%)</label>
+                            <input type="number" id="riskPercentage" value="3.7" step="0.1" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                        <div class="flex-1">
+                            <label for="riskAmount" class="block text-sm font-medium text-gray-300">風險金額 (USDT)</label>
+                            <input type="number" id="riskAmount" value="10" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="feeRate" class="block text-sm font-medium text-gray-300">總手續費率 (%)</label>
+                        <input type="number" id="feeRate" value="0.1" step="0.01" placeholder="例如: 0.1 (來回)" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 交易計畫 -->
+            <fieldset class="border border-gray-700 rounded-lg p-4">
+                <legend class="text-lg font-semibold text-indigo-400 px-2">2. 交易計畫</legend>
+                <div class="space-y-4 mt-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="flex-1">
+                            <label for="tradingPair" class="block text-sm font-medium text-gray-300">交易對</label>
+                            <input type="text" id="tradingPair" placeholder="例如: ETH/USDT" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                        <div class="flex-1">
+                            <label for="direction" class="block text-sm font-medium text-gray-300">方向</label>
+                            <select id="direction" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                                <option value="long" class="text-green-400">做多 (Long)</option>
+                                <option value="short" class="text-red-400">做空 (Short)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="entryPrice" class="block text-sm font-medium text-gray-300">開倉價</label>
+                        <input type="number" id="entryPrice" placeholder="例如: 3865" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex-1">
+                            <label for="stopLossPrice" class="block text-sm font-medium text-gray-300">止損價</label>
+                            <input type="number" id="stopLossPrice" placeholder="例如: 3855" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                         <div class="flex-1">
+                            <label for="takeProfitPrice" class="block text-sm font-medium text-gray-300">止盈價</label>
+                            <input type="number" id="takeProfitPrice" placeholder="例如: 3900" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 計算按鈕 -->
+            <button id="calculateButton" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 flex items-center justify-center space-x-2">
+                <span class="material-symbols-outlined">calculate</span>
+                <span>計算倉位</span>
+            </button>
+            <div id="errorMessage" class="text-center text-red-400 font-medium hidden p-2 bg-red-900 bg-opacity-30 rounded-lg"></div>
+
+            <!-- 結果顯示 & 紀錄区域 -->
+            <div id="results" class="space-y-6 hidden">
+                <h2 class="text-xl sm:text-2xl font-bold text-center text-green-400">計算結果</h2>
+                
+                <div class="text-center bg-gray-700 p-4 rounded-lg">
+                    <span class="text-sm font-medium text-gray-400">✅ 建議倉位大小 (USDT)</span>
+                    <p id="result-positionSize" class="text-2xl sm:text-3xl font-bold text-green-300">--</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-gray-700 p-4 rounded-lg">
+                        <h3 class="text-sm font-medium text-gray-400 mb-2 text-center">槓桿所需本金</h3>
+                        <div class="space-y-2 text-sm">
+                            <p><strong>10x:</strong> <span id="result-margin10x" class="float-right text-white">--</span></p>
+                            <p><strong>20x:</strong> <span id="result-margin20x" class="float-right text-white">--</span></p>
+                            <p><strong>50x:</strong> <span id="result-margin50x" class="float-right text-white">--</span></p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-700 p-4 rounded-lg">
+                        <h3 class="text-sm font-medium text-gray-400 mb-2 text-center">真實盈虧 (已計入手續費)</h3>
+                        <div class="space-y-2 text-sm">
+                            <p class="text-green-400"><strong>淨利潤:</strong> <span id="result-netProfit" class="float-right">--</span></p>
+                            <p class="text-red-400"><strong>淨虧損:</strong> <span id="result-netLoss" class="float-right">--</span></p>
+                            <p class="text-yellow-400"><strong>真實 R:R:</strong> <span id="result-netRR" class="float-right">--</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 紀錄到日誌 -->
+                <div class="border-t border-gray-700 pt-6 space-y-4">
+                    <h3 class="text-lg font-semibold text-center text-indigo-400">記錄這筆交易</h3>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex-1">
+                            <label for="leverageUsed" class="block text-sm font-medium text-gray-300">你開了幾倍槓桿？</label>
+                            <input type="number" id="leverageUsed" placeholder="例如: 20" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                        <div class="flex-1">
+                            <label for="notes" class="block text-sm font-medium text-gray-300">備註 (選填)</label>
+                            <input type="text" id="notes" placeholder="例如: 突破買入" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                        </div>
+                    </div>
+                    <button id="addToJournalButton"
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 flex items-center justify-center space-x-2">
+                        <span class="material-symbols-outlined">add_circle</span>
+                        <span>新增到交易日誌</span>
+                    </button>
+                    <div id="logSuccessMessage" class="text-center text-green-400 font-medium hidden p-2">已成功新增！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 頁面二: 交易日誌 ===== -->
+        <div id="journal-page" class="page space-y-6 hidden">
+            <h1 class="text-2xl sm:text-3xl font-bold text-center text-indigo-400">交易日誌</h1>
+            
+            <div id="storage-warning" class="text-center text-yellow-400 font-medium hidden p-3 bg-yellow-900 bg-opacity-30 rounded-lg">
+                警告：LocalStorage 儲存失敗。你的瀏覽器可能處於隱私模式，紀錄將無法保存。
+            </div>
+            
+            <div id="auth-status" class="text-center text-gray-500 text-sm">
+                * 紀錄儲存在本機瀏覽器
+            </div>
+
+            <!-- 進行中的交易 -->
+            <div class="space-y-4">
+                <h2 class="text-xl font-semibold text-yellow-400">進行中的交易</h2>
+                <div id="open-trades-list" class="space-y-3">
+                    <p id="no-open-trades" class="text-gray-500 text-center py-4">沒有進行中的交易。</p>
+                </div>
+            </div>
+
+            <!-- 已平倉的交易 -->
+            <div class="space-y-4">
+                <h2 class="text-xl font-semibold text-gray-400">已平倉的交易</h2>
+                <div id="closed-trades-list" class="space-y-3">
+                    <p id="no-closed-trades" class="text-gray-500 text-center py-4">沒有已平倉的交易。</p>
+                </div>
+            </div>
+
+            <button id="clear-all-trades" 
+                    class="w-full text-gray-500 hover:text-red-500 text-sm py-2">
+                清除所有交易紀錄
+            </button>
+        </div>
+
+    </div>
+
+    <!-- 底部導覽列 -->
+    <nav class="sticky bottom-0 left-0 right-0 bg-gray-800 border-t border-gray-700 w-full max-w-lg mx-auto py-2" style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="flex justify-around">
+            <button id="nav-calculator" 
+                    class="nav-button text-indigo-400 p-3 rounded-lg flex flex-col items-center space-y-1 transition-all">
+                <span class="material-symbols-outlined">calculate</span>
+                <span class="text-xs font-medium">計算機</span>
+            </button>
+            <button id="nav-journal"
+                    class="nav-button text-gray-500 p-3 rounded-lg flex flex-col items-center space-y-1 transition-all">
+                <span class="material-symbols-outlined">book</span>
+                <span class="text-xs font-medium">交易日誌</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===== 交易詳情 Modal ===== -->
+    <div id="trade-detail-modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto page p-6 space-y-6">
+            
+            <!-- 標題 -->
+            <div class="flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-indigo-400" id="modal-title">交易詳情</h2>
+                <button id="modal-close-button" class="text-gray-500 hover:text-white">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <!-- 隱藏的 ID -->
+            <input type="hidden" id="current-trade-id">
+
+            <!-- 詳情 -->
+            <div class="space-y-4">
+                <!-- 狀態 -->
+                <div id="modal-status-badge" class="px-3 py-1 rounded-full text-sm font-medium inline-block"></div>
+                
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div class="bg-gray-700 p-3 rounded-lg">
+                        <span class="text-xs text-gray-400 block">交易對</span>
+                        <span id="modal-pair" class="text-lg font-semibold">--</span>
+                    </div>
+                    <div class="bg-gray-700 p-3 rounded-lg">
+                        <span class="text-xs text-gray-400 block">槓桿</span>
+                        <span id="modal-leverage" class="text-lg font-semibold">--x</span>
+                    </div>
+                </div>
+
+                <!-- 價格計畫 -->
+                <div class="bg-gray-700 p-4 rounded-lg space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">開倉價</span>
+                        <span id="modal-entry" class="font-medium">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">止盈價</span>
+                        <span id="modal-tp" class="font-medium text-green-400">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">止損價</span>
+                        <span id="modal-sl" class="font-medium text-red-400">--</span>
+                    </div>
+                </div>
+
+                <!-- 倉位計畫 -->
+                <div class="bg-gray-700 p-4 rounded-lg space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">倉位大小</span>
+                        <span id="modal-position-size" class="font-medium">-- USDT</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">計畫 R:R</span>
+                        <span id="modal-rr" class="font-medium text-yellow-400">-- : 1</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">計畫淨利</span>
+                        <span id="modal-planned-profit" class="font-medium text-green-400">-- USDT</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">計畫淨虧</span>
+                        <span id="modal-planned-loss" class="font-medium text-red-400">-- USDT</span>
+                    </div>
+                </div>
+
+                <!-- 備註 -->
+                <div class="bg-gray-700 p-4 rounded-lg" id="modal-notes-display-area">
+                    <span class="text-xs text-gray-400 block">備註</span>
+                    <p id="modal-notes-display" class="mt-1">--</p>
+                </div>
+            </div>
+
+            <!-- ===== 平倉表單 (僅 open 時顯示) ===== -->
+            <div id="modal-close-form" class="space-y-4 border-t border-gray-700 pt-6">
+                <h3 class="text-lg font-semibold text-yellow-400">平倉這筆交易</h3>
+                <div>
+                    <label for="closePrice" class="block text-sm font-medium text-gray-300">平倉價格</label>
+                    <input type="number" id="closePrice" placeholder="輸入實際平倉價格" class="mt-1 block w-full bg-gray-600 border-gray-500 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                </div>
+                <div>
+                    <label for="closeNotes" class="block text-sm font-medium text-gray-300">更新備註 (選填)</label>
+                    <input type="text" id="closeNotes" class="mt-1 block w-full bg-gray-600 border-gray-500 rounded-lg shadow-sm p-3 text-white focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="modal-close-loss-btn" 
+                            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300">
+                        平倉 (虧損)
+                    </button>
+                    <button id="modal-close-win-btn" 
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300">
+                        平倉 (盈利)
+                    </button>
+                </div>
+                <button id="modal-delete-btn"
+                        class="w-full text-gray-500 hover:text-red-500 text-sm py-2">
+                    刪除這筆計畫
+                </button>
+            </div>
+
+            <!-- ===== 平倉結果 (僅 closed 時顯示) ===== -->
+            <div id="modal-result-display" class="space-y-4 border-t border-gray-700 pt-6 hidden">
+                <h3 class="text-lg font-semibold text-gray-400">平倉結果</h3>
+                <div class="bg-gray-700 p-4 rounded-lg space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">平倉價格</span>
+                        <span id="modal-close-price" class="font-medium">--</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">平倉日期</span>
+                        <span id="modal-close-date" class="font-medium">--</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div id="modal-result-pl-usdt" class="p-4 rounded-lg text-center">
+                        <span class="text-xs block">損益 (USDT)</span>
+                        <span id="modal-pl-usdt" class="text-2xl font-bold">--</span>
+                    </div>
+                    <div id="modal-result-pl-roe" class="p-4 rounded-lg text-center">
+                        <span class="text-xs block">損益 (ROE %)</span>
+                        <span id="modal-pl-roe" class="text-2xl font-bold">--</span>
+                    </div>
+                </div>
+                <button id="modal-reopen-btn"
+                        class="w-full text-gray-500 hover:text-yellow-500 text-sm py-2">
+                    重新開啟這筆交易
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 
+      *** 最終修復 v3 ***
+      1. 移除 Firebase，改用 LocalStorage
+      2. 移除所有 HTML 上的 on... 屬性
+      3. 在 init() 中使用 addEventListener 統一綁定所有事件
+      4. 使用事件委派 (Event Delegation) 綁定動態列表
+      5. 增加 LocalStorage 可用性檢查
+      6. 註冊 Service Worker
+    -->
+    <script>
+        const App = {
+            // --- 全局狀態 ---
+            allTrades: [], 
+            currentCalculatedData: {}, 
+            
+            // --- UI 元素 ---
+            totalCapitalEl: null, riskPercentageEl: null, riskAmountEl: null, feeRateEl: null,
+            tradingPairEl: null, directionEl: null, entryPriceEl: null, stopLossPriceEl: null, takeProfitPriceEl: null,
+            calculateButton: null, errorMessageEl: null, resultsEl: null, positionSizeRes: null,
+            margin10xRes: null, margin20xRes: null, margin50xRes: null, netProfitRes: null, netLossRes: null, netRRRes: null,
+            leverageUsedEl: null, notesEl: null, addToJournalButton: null, logSuccessMessage: null,
+            navCalculator: null, navJournal: null, calculatorPage: null, journalPage: null,
+            authStatusEl: null, storageWarningEl: null, openTradesList: null, closedTradesList: null, 
+            noOpenTrades: null, noClosedTrades: null, clearAllTradesBtn: null,
+            modal: null, modalCloseButton: null, modalTitle: null, currentTradeIdEl: null, modalStatusBadge: null,
+            modalPair: null, modalLeverage: null, modalEntry: null, modalTp: null, modalSl: null,
+            modalPositionSize: null, modalRr: null, modalPlannedProfit: null, modalPlannedLoss: null,
+            modalNotesDisplayArea: null, modalNotesDisplay: null, modalCloseForm: null, closePriceEl: null,
+            closeNotesEl: null, modalCloseWinBtn: null, modalCloseLossBtn: null, modalDeleteBtn: null,
+            modalResultDisplay: null, modalClosePrice: null, modalCloseDate: null, modalResultPlUsdt: null,
+            modalPlUsdt: null, modalResultPlRoe: null, modalPlRoe: null, modalReopenBtn: null,
+
+            // --- 啟動器 ---
+            init: function() {
+                this.assignDOMElements(); 
+                this.bindStaticListeners();
+                this.checkLocalStorage();
+                this.loadTrades();
+                this.renderJournal();
+                this.registerServiceWorker();
+                this.showPage('calculator-page');
+            },
+
+            assignDOMElements: function() {
+                // (計算機)
+                this.totalCapitalEl = document.getElementById('totalCapital');
+                this.riskPercentageEl = document.getElementById('riskPercentage');
+                this.riskAmountEl = document.getElementById('riskAmount');
+                this.feeRateEl = document.getElementById('feeRate');
+                this.tradingPairEl = document.getElementById('tradingPair');
+                this.directionEl = document.getElementById('direction');
+                this.entryPriceEl = document.getElementById('entryPrice');
+                this.stopLossPriceEl = document.getElementById('stopLossPrice');
+                this.takeProfitPriceEl = document.getElementById('takeProfitPrice');
+                this.calculateButton = document.getElementById('calculateButton');
+                this.errorMessageEl = document.getElementById('errorMessage');
+                this.resultsEl = document.getElementById('results');
+                this.positionSizeRes = document.getElementById('result-positionSize');
+                this.margin10xRes = document.getElementById('result-margin10x');
+                this.margin20xRes = document.getElementById('result-margin20x');
+                this.margin50xRes = document.getElementById('result-margin50x');
+                this.netProfitRes = document.getElementById('result-netProfit');
+                this.netLossRes = document.getElementById('result-netLoss');
+                this.netRRRes = document.getElementById('result-netRR');
+                this.leverageUsedEl = document.getElementById('leverageUsed');
+                this.notesEl = document.getElementById('notes');
+                this.addToJournalButton = document.getElementById('addToJournalButton');
+                this.logSuccessMessage = document.getElementById('logSuccessMessage');
+
+                // (導覽 & 頁面)
+                this.navCalculator = document.getElementById('nav-calculator');
+                this.navJournal = document.getElementById('nav-journal');
+                this.calculatorPage = document.getElementById('calculator-page');
+                this.journalPage = document.getElementById('journal-page');
+
+                // (日誌)
+                this.authStatusEl = document.getElementById('auth-status');
+                this.storageWarningEl = document.getElementById('storage-warning');
+                this.openTradesList = document.getElementById('open-trades-list');
+                this.closedTradesList = document.getElementById('closed-trades-list');
+                this.noOpenTrades = document.getElementById('no-open-trades');
+                this.noClosedTrades = document.getElementById('no-closed-trades');
+                this.clearAllTradesBtn = document.getElementById('clear-all-trades');
+
+                // (Modal)
+                this.modal = document.getElementById('trade-detail-modal');
+                this.modalCloseButton = document.getElementById('modal-close-button');
+                this.modalTitle = document.getElementById('modal-title');
+                this.currentTradeIdEl = document.getElementById('current-trade-id');
+                this.modalStatusBadge = document.getElementById('modal-status-badge');
+                this.modalPair = document.getElementById('modal-pair');
+                this.modalLeverage = document.getElementById('modal-leverage');
+                this.modalEntry = document.getElementById('modal-entry');
+                this.modalTp = document.getElementById('modal-tp');
+                this.modalSl = document.getElementById('modal-sl');
+                this.modalPositionSize = document.getElementById('modal-position-size');
+                this.modalRr = document.getElementById('modal-rr');
+                this.modalPlannedProfit = document.getElementById('modal-planned-profit');
+                this.modalPlannedLoss = document.getElementById('modal-planned-loss');
+                this.modalNotesDisplayArea = document.getElementById('modal-notes-display-area');
+                this.modalNotesDisplay = document.getElementById('modal-notes-display');
+                this.modalCloseForm = document.getElementById('modal-close-form');
+                this.closePriceEl = document.getElementById('closePrice');
+                this.closeNotesEl = document.getElementById('closeNotes');
+                this.modalCloseWinBtn = document.getElementById('modal-close-win-btn');
+                this.modalCloseLossBtn = document.getElementById('modal-close-loss-btn');
+                this.modalDeleteBtn = document.getElementById('modal-delete-btn');
+                this.modalResultDisplay = document.getElementById('modal-result-display');
+                this.modalClosePrice = document.getElementById('modal-close-price');
+                this.modalCloseDate = document.getElementById('modal-close-date');
+                this.modalResultPlUsdt = document.getElementById('modal-result-pl-usdt');
+                this.modalPlUsdt = document.getElementById('modal-pl-usdt');
+                this.modalResultPlRoe = document.getElementById('modal-result-pl-roe');
+                this.modalPlRoe = document.getElementById('modal-pl-roe');
+                this.modalReopenBtn = document.getElementById('modal-reopen-btn');
+            },
+
+            // *** 修復: 統一綁定靜態事件 ***
+            bindStaticListeners: function() {
+                // 數字連動
+                this.riskPercentageEl.addEventListener('input', () => this.updateRiskAmount());
+                this.riskAmountEl.addEventListener('input', () => this.updateRiskPercentage());
+                this.totalCapitalEl.addEventListener('input', () => this.updateRiskAmount());
+
+                // 頁面導覽
+                this.navCalculator.addEventListener('click', () => this.showPage('calculator-page'));
+                this.navJournal.addEventListener('click', () => this.showPage('journal-page'));
+                
+                // 計算機按鈕
+                this.calculateButton.addEventListener('click', () => this.calculate());
+                this.addToJournalButton.addEventListener('click', () => this.addTrade());
+                
+                // 日誌頁按鈕
+                this.clearAllTradesBtn.addEventListener('click', () => this.clearAllTrades());
+
+                // Modal 內部按鈕 (修復「無法平倉」)
+                this.modalCloseButton.addEventListener('click', () => this.closeModal());
+                this.modalCloseWinBtn.addEventListener('click', () => this.handleCloseTrade('win'));
+                this.modalCloseLossBtn.addEventListener('click', () => this.handleCloseTrade('loss'));
+                this.modalDeleteBtn.addEventListener('click', () => this.handleDeleteTrade());
+                this.modalReopenBtn.addEventListener('click', () => this.handleReopenTrade());
+
+                // 列表點擊 (事件委派)
+                this.openTradesList.addEventListener('click', (e) => this.handleListClick(e));
+                this.closedTradesList.addEventListener('click', (e) => this.handleListClick(e));
+            },
+
+            // --- 頁面導覽 ---
+            showPage: function(pageId) {
+                [this.calculatorPage, this.journalPage].forEach(page => page.classList.add('hidden'));
+                document.getElementById(pageId).classList.remove('hidden');
+
+                [this.navCalculator, this.navJournal].forEach(nav => {
+                    nav.classList.add('text-gray-500');
+                    nav.classList.remove('text-indigo-400');
+                });
+                if (pageId === 'calculator-page') {
+                    this.navCalculator.classList.add('text-indigo-400');
+                    this.navCalculator.classList.remove('text-gray-500');
+                } else {
+                    this.navJournal.classList.add('text-indigo-400');
+                    this.navJournal.classList.remove('text-gray-500');
+                }
+            },
+
+            // --- 計算機邏輯 ---
+            updateRiskAmount: function() {
+                const totalCapital = parseFloat(this.totalCapitalEl.value);
+                const riskPercentage = parseFloat(this.riskPercentageEl.value);
+                if (!isNaN(totalCapital) && !isNaN(riskPercentage)) {
+                    this.riskAmountEl.value = ((totalCapital * riskPercentage) / 100).toFixed(2);
+                }
+            },
+
+            updateRiskPercentage: function() {
+                const totalCapital = parseFloat(this.totalCapitalEl.value);
+                const riskAmount = parseFloat(this.riskAmountEl.value);
+                if (!isNaN(totalCapital) && totalCapital > 0 && !isNaN(riskAmount)) {
+                    this.riskPercentageEl.value = ((riskAmount / totalCapital) * 100).toFixed(2);
+                }
+            },
+
+            calculate: function() {
+                this.resultsEl.classList.add('hidden');
+                this.logSuccessMessage.classList.add('hidden');
+                this.currentCalculatedData = {};
+
+                const riskAmount = parseFloat(this.riskAmountEl.value);
+                const feeRate = parseFloat(this.feeRateEl.value) / 100;
+                const entryPrice = parseFloat(this.entryPriceEl.value);
+                const stopLossPrice = parseFloat(this.stopLossPriceEl.value);
+                const takeProfitPrice = parseFloat(this.takeProfitPriceEl.value);
+                const direction = this.directionEl.value;
+
+                if (isNaN(riskAmount) || isNaN(feeRate) || isNaN(entryPrice) || isNaN(stopLossPrice) || isNaN(takeProfitPrice)) {
+                    this.showError("請填寫所有必填欄位。");
+                    return;
+                }
+                if (direction === 'long' && (stopLossPrice >= entryPrice || takeProfitPrice <= entryPrice)) {
+                    this.showError("做多: 止損價必須 < 開倉價, 止盈價必須 > 開倉價。");
+                    return;
+                }
+                if (direction === 'short' && (stopLossPrice <= entryPrice || takeProfitPrice >= entryPrice)) {
+                    this.showError("做空: 止損價必須 > 開倉價, 止盈價必須 < 開倉價。");
+                    return;
+                }
+                this.showError("");
+
+                let stopLossDistancePercent, takeProfitDistancePercent;
+                if (direction === 'long') {
+                    stopLossDistancePercent = (entryPrice - stopLossPrice) / entryPrice;
+                    takeProfitDistancePercent = (takeProfitPrice - entryPrice) / entryPrice;
+                } else {
+                    stopLossDistancePercent = (stopLossPrice - entryPrice) / entryPrice;
+                    takeProfitDistancePercent = (entryPrice - takeProfitPrice) / entryPrice;
+                }
+
+                const totalRiskPercent = stopLossDistancePercent + feeRate;
+                const positionSize = riskAmount / totalRiskPercent;
+                const feesInUSDT = positionSize * feeRate;
+                const netLoss = (positionSize * stopLossDistancePercent) + feesInUSDT;
+                const netProfit = (positionSize * takeProfitDistancePercent) - feesInUSDT;
+                const netRR = (netLoss !== 0) ? netProfit / netLoss : 0;
+
+                this.resultsEl.classList.remove('hidden');
+                this.positionSizeRes.textContent = `${positionSize.toFixed(2)} USDT`;
+                this.margin10xRes.textContent = `${(positionSize / 10).toFixed(2)} USDT`;
+                this.margin20xRes.textContent = `${(positionSize / 20).toFixed(2)} USDT`;
+                this.margin50xRes.textContent = `${(positionSize / 50).toFixed(2)} USDT`;
+                this.netProfitRes.textContent = `+${netProfit.toFixed(2)} USDT`;
+                this.netLossRes.textContent = `-${netLoss.toFixed(2)} USDT`;
+                this.netRRRes.textContent = `${netRR.toFixed(2)} : 1`;
+
+                this.currentCalculatedData = {
+                    totalCapital: parseFloat(this.totalCapitalEl.value),
+                    riskAmount: parseFloat(this.riskAmountEl.value),
+                    feeRate: parseFloat(this.feeRateEl.value),
+                    pair: this.tradingPairEl.value || 'N/A',
+                    direction, entryPrice, stopLossPrice, takeProfitPrice,
+                    plannedPositionSizeUSDT: positionSize,
+                    plannedNetProfit: netProfit,
+                    plannedNetLoss: netLoss,
+                    plannedRR: netRR,
+                };
+            },
+
+            showError: function(message) {
+                if (message) {
+                    this.errorMessageEl.textContent = message;
+                    this.errorMessageEl.classList.remove('hidden');
+                    this.resultsEl.classList.add('hidden');
+                } else {
+                    this.errorMessageEl.textContent = "";
+                    this.errorMessageEl.classList.add('hidden');
+                }
+            },
+
+            // --- 交易日誌 (LocalStorage CRUD) ---
+            
+            // *** 修復: 檢查 LocalStorage 是否可用 ***
+            checkLocalStorage: function() {
+                try {
+                    localStorage.setItem('__test__', 'test');
+                    localStorage.removeItem('__test__');
+                    return true;
+                } catch (e) {
+                    this.storageWarningEl.classList.remove('hidden');
+                    return false;
+                }
+            },
+
+            addTrade: function() {
+                if (Object.keys(this.currentCalculatedData).length === 0) {
+                    alert("請先計算倉位。"); return;
+                }
+                const leverage = parseFloat(this.leverageUsedEl.value);
+                if (isNaN(leverage) || leverage <= 0) {
+                    alert("請輸入有效的槓桿倍數。"); return;
+                }
+
+                const newTrade = {
+                    ...this.currentCalculatedData,
+                    id: 'trade_' + Date.now(),
+                    leverage: leverage,
+                    notes: this.notesEl.value || "",
+                    status: "open",
+                    openDate: new Date().toISOString(),
+                    closeDate: null, closePrice: null, outcome: null,
+                    actualPL_USDT: null, actualPL_ROE: null
+                };
+
+                this.allTrades.unshift(newTrade);
+                this.saveTrades();
+                this.renderJournal();
+                this.logSuccessMessage.classList.remove('hidden');
+                
+                this.currentCalculatedData = {};
+                this.leverageUsedEl.value = "";
+                this.notesEl.value = "";
+                
+                setTimeout(() => {
+                    this.logSuccessMessage.classList.add('hidden');
+                    this.resultsEl.classList.add('hidden');
+                    this.showPage('journal-page');
+                }, 1000);
+            },
+
+            loadTrades: function() {
+                if (!this.checkLocalStorage()) return;
+                const tradesJSON = localStorage.getItem('myTradingJournal');
+                if (tradesJSON) {
+                    this.allTrades = JSON.parse(tradesJSON);
+                }
+            },
+
+            saveTrades: function() {
+                if (!this.checkLocalStorage()) return;
+                localStorage.setItem('myTradingJournal', JSON.stringify(this.allTrades));
+            },
+
+            renderJournal: function() {
+                this.openTradesList.innerHTML = '';
+                this.closedTradesList.innerHTML = '';
+                let openCount = 0, closedCount = 0;
+
+                this.allTrades.forEach(trade => {
+                    const itemHTML = this.createTradeItemHTML(trade);
+                    if (trade.status === 'open') {
+                        this.openTradesList.innerHTML += itemHTML;
+                        openCount++;
+                    } else {
+                        this.closedTradesList.innerHTML += itemHTML;
+                        closedCount++;
+                    }
+                });
+
+                this.noOpenTrades.classList.toggle('hidden', openCount > 0);
+                this.noClosedTrades.classList.toggle('hidden', closedCount > 0);
+            },
+
+            createTradeItemHTML: function(trade) {
+                let icon, title, resultText, dateText;
+                const date = new Date(trade.openDate).toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short' });
+                
+                if (trade.status === 'open') {
+                    const directionIcon = trade.direction === 'long' ? 'trending_up' : 'trending_down';
+                    const directionColor = trade.direction === 'long' ? 'text-green-400' : 'text-red-400';
+                    icon = `<span class="material-symbols-outlined ${directionColor}">${directionIcon}</span>`;
+                    title = `${trade.pair} (${trade.direction === 'long' ? '多' : '空'})`;
+                    resultText = `<span class="text-sm text-yellow-400">進行中</span>`;
+                    dateText = date;
+                } else {
+                    const outcomeIcon = trade.outcome === 'win' ? 'check_circle' : 'cancel';
+                    const outcomeColor = trade.outcome === 'win' ? 'text-green-400' : 'text-red-400';
+                    icon = `<span class="material-symbols-outlined ${outcomeColor}">${outcomeIcon}</span>`;
+                    title = `${trade.pair}`;
+                    const plText = (trade.actualPL_USDT !== null) ? trade.actualPL_USDT.toFixed(2) : 'N/A';
+                    resultText = `<span class="font-semibold ${outcomeColor}">${plText} USDT</span>`;
+                    dateText = date;
+                }
+
+                return `
+                    <div class="trade-item bg-gray-800 p-4 rounded-lg shadow-md flex items-center space-x-4 hover:bg-gray-700 transition-all ${trade.status === 'closed' ? 'opacity-80' : ''}" 
+                         data-id="${trade.id}">
+                        ${icon}
+                        <div class="flex-1">
+                            <p class="font-semibold">${title}</p>
+                            <p class="text-sm text-gray-400">${dateText}</p>
+                        </div>
+                        ${resultText}
+                    </div>
+                `;
+            },
+            
+            clearAllTrades: function() {
+                if (confirm("你確定要永久刪除「所有」交易紀錄嗎？這個動作無法復原。")) {
+                    this.allTrades = [];
+                    this.saveTrades();
+                    this.renderJournal();
+                }
+            },
+            
+            // --- 事件委派 (Event Delegation) ---
+            handleListClick: function(event) {
+                const targetItem = event.target.closest('.trade-item');
+                if (targetItem) {
+                    const id = targetItem.getAttribute('data-id');
+                    if (id) {
+                        this.openTradeModal(id);
+                    }
+                }
+            },
+
+            // --- Modal 邏輯 ---
+            openTradeModal: function(id) {
+                const trade = this.allTrades.find(t => t.id === id);
+                if (!trade) return;
+
+                this.currentTradeIdEl.value = id;
+                const directionText = trade.direction === 'long' ? '做多' : '做空';
+                this.modalTitle.textContent = `${trade.pair} (${directionText})`;
+                this.modalPair.textContent = trade.pair;
+                this.modalLeverage.textContent = `${trade.leverage}x`;
+                this.modalEntry.textContent = trade.entryPrice;
+                this.modalTp.textContent = trade.takeProfitPrice;
+                this.modalSl.textContent = trade.stopLossPrice;
+                this.modalPositionSize.textContent = `${trade.plannedPositionSizeUSDT.toFixed(2)} USDT`;
+                this.modalRr.textContent = `${trade.plannedRR.toFixed(2)} : 1`;
+                this.modalPlannedProfit.textContent = `+${trade.plannedNetProfit.toFixed(2)} USDT`;
+                this.modalPlannedLoss.textContent = `-${trade.plannedNetLoss.toFixed(2)} USDT`;
+                
+                if (trade.notes) {
+                    this.modalNotesDisplay.textContent = trade.notes;
+                    this.modalNotesDisplayArea.classList.remove('hidden');
+                } else {
+                    this.modalNotesDisplayArea.classList.add('hidden');
+                }
+
+                if (trade.status === 'open') {
+                    this.modalStatusBadge.textContent = '進行中';
+                    this.modalStatusBadge.className = 'bg-yellow-500 text-yellow-900 px-3 py-1 rounded-full text-sm font-medium inline-block';
+                    this.modalCloseForm.classList.remove('hidden');
+                    this.modalResultDisplay.classList.add('hidden');
+                    this.closePriceEl.value = "";
+                    this.closeNotesEl.value = trade.notes || "";
+                } else { // closed
+                    this.modalStatusBadge.textContent = trade.outcome === 'win' ? '盈利' : '虧損';
+                    this.modalStatusBadge.className = `px-3 py-1 rounded-full text-sm font-medium inline-block ${trade.outcome === 'win' ? 'bg-green-500 text-green-900' : 'bg-red-500 text-red-900'}`;
+                    this.modalCloseForm.classList.add('hidden');
+                    this.modalResultDisplay.classList.remove('hidden');
+
+                    this.modalClosePrice.textContent = trade.closePrice;
+                    this.modalCloseDate.textContent = new Date(trade.closeDate).toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short' });
+                    const pl_usdt = (trade.actualPL_USDT !== null) ? trade.actualPL_USDT.toFixed(2) : 'N/A';
+                    const pl_roe = (trade.actualPL_ROE !== null) ? trade.actualPL_ROE.toFixed(2) : 'N/A';
+                    this.modalPlUsdt.textContent = `${pl_usdt}`;
+                    this.modalPlRoe.textContent = `${pl_roe}%`;
+                    const resultColor = trade.outcome === 'win' ? 'bg-green-800 text-green-300' : 'bg-red-800 text-red-300';
+                    this.modalResultPlUsdt.className = `p-4 rounded-lg text-center ${resultColor}`;
+                    this.modalResultPlRoe.className = `p-4 rounded-lg text-center ${resultColor}`;
+                }
+                this.modal.classList.remove('hidden');
+            },
+
+            closeModal: function() {
+                this.modal.classList.add('hidden');
+            },
+
+            handleCloseTrade: function(outcome) {
+                const id = this.currentTradeIdEl.value;
+                const tradeIndex = this.allTrades.findIndex(t => t.id === id);
+                if (tradeIndex === -1) return;
+
+                const closePrice = parseFloat(this.closePriceEl.value);
+                if (isNaN(closePrice) || closePrice <= 0) {
+                    alert("請輸入有效的平倉價格"); return;
+                }
+
+                const trade = this.allTrades[tradeIndex];
+                const posSize = trade.plannedPositionSizeUSDT;
+                const entry = trade.entryPrice;
+                
+                let pl_percent = 0;
+                if (trade.direction === 'long') {
+                    pl_percent = (closePrice - entry) / entry;
+                } else {
+                    pl_percent = (entry - closePrice) / entry;
+                }
+
+                const actualPL_USDT = posSize * pl_percent;
+                const margin = posSize / trade.leverage;
+                const actualPL_ROE = (actualPL_USDT / margin) * 100;
+                
+                this.allTrades[tradeIndex] = {
+                    ...trade,
+                    status: 'closed',
+                    closeDate: new Date().toISOString(),
+                    closePrice: closePrice,
+                    notes: this.closeNotesEl.value || trade.notes,
+                    outcome: outcome,
+                    actualPL_USDT: actualPL_USDT,
+                    actualPL_ROE: actualPL_ROE
+                };
+
+                this.saveTrades();
+                this.renderJournal();
+                this.closeModal();
+            },
+            
+            handleReopenTrade: function() {
+                const id = this.currentTradeIdEl.value;
+                const tradeIndex = this.allTrades.findIndex(t => t.id === id);
+                if (tradeIndex === -1) return;
+                
+                this.allTrades[tradeIndex] = {
+                    ...this.allTrades[tradeIndex],
+                    status: 'open',
+                    closeDate: null, closePrice: null, outcome: null,
+                    actualPL_USDT: null, actualPL_ROE: null
+                };
+                
+                this.saveTrades();
+                this.renderJournal();
+                this.closeModal();
+            },
+
+            handleDeleteTrade: function() {
+                const id = this.currentTradeIdEl.value;
+                if (confirm("你確定要永久刪除這筆交易紀錄嗎？")) {
+                    this.allTrades = this.allTrades.filter(t => t.id !== id);
+                    this.saveTrades();
+                    this.renderJournal();
+                    this.closeModal();
+                }
+            },
+
+            // --- PWA Service Worker ---
+            registerServiceWorker: function() {
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('sw.js')
+                        .then(registration => {
+                            console.log('Service Worker 註冊成功:', registration);
+                        })
+                        .catch(error => {
+                            console.log('Service Worker 註冊失敗:', error);
+                        });
+                }
+            }
+        };
+
+        // 確保 DOM 載入完成後才執行 App.init()
+        document.addEventListener('DOMContentLoaded', function() {
+            App.init();
+        });
+
+    </script>
+</body>
+</html>

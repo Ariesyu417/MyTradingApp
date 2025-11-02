@@ -1,0 +1,21 @@
+{
+  "name": "合約交易工作站",
+  "short_name": "交易工作站",
+  "description": "一個用於計算合約倉位和記錄交易的工具",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1f2937",
+  "theme_color": "#1f2937",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Crect width='100' height='100' rx='22' fill='%23374151'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M50 15C30.67 15 15 30.67 15 50C15 69.33 30.67 85 50 85C69.33 85 85 69.33 85 50C85 30.67 69.33 15 50 15ZM45.625 66.25V54.375H33.75V45.625H45.625V33.75H54.375V45.625H66.25V54.375H54.375V66.25H45.625Z' fill='%23818CF8'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Crect width='100' height='100' rx='22' fill='%23374151'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M50 15C30.67 15 15 30.67 15 50C15 69.33 30.67 85 50 85C69.33 85 85 69.33 85 50C85 30.67 69.33 15 50 15ZM45.625 66.25V54.375H33.75V45.625H45.625V33.75H54.375V45.625H66.25V54.375H54.375V66.25H45.625Z' fill='%23818CF8'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
